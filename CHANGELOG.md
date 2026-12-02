@@ -4,6 +4,11 @@ All notable changes to CV Manager will be documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.52.2] - 2026-12-02
+
+### Fixed
+- **Moved the forced `minimatch` from 11.0.3 to 11.0.10, clearing three new advisories** (`npm audit` now reports 0 vulnerabilities again). minimatch 11.0.3 came in through `archiver@8.0.0` → `readdir-glob@3.0.0` via the `package.json` override and was affected by GHSA-cf2h-pxjq-68xw (CVE-2026-140008, high: quadratic compile time for long wildcard patterns), GHSA-c859-jr93-m5j4 (`minimatch.escape()` output matching more or less than the literal input) and GHSA-hqmv-qgp3-jx75 (the global pattern cache retaining large expansions, leading to memory exhaustion); 11.0.8 is the first release fixing all three. Its helper `@isaacs/nonrecursive-glob-match` moves from 1.0.3 to 1.1.0. CV Manager's static-site export only calls archiver's `.append()` and `.file()`, never `.glob()` or `.directory()`, so the matcher was never fed attacker-controlled patterns. The override floor in `package.json` moved from `^11.0.1` to `^11.0.8`. archiver 8.0.0 is still the newest release and still pins `readdir-glob ^3.0.0`, which asks for minimatch 10, so the override stays.
+
 ## [1.52.1] - 2026-11-01
 
 ### Fixed
