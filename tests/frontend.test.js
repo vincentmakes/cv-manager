@@ -652,6 +652,23 @@ describe('Frontend files', () => {
             assert.match(html, /<time itemprop="endDate" datetime="2022-06">Jun 2022<\/time>/);
         });
 
+        it('formatDateRange: ongoing:false shows only the start date when end is empty (cert validity, #197)', () => {
+            assert.strictEqual(formatDateRange('2023-01', '', { ongoing: false }), 'Jan 2023');
+            assert.strictEqual(formatDateRange('2023-01', '2026-01', { ongoing: false }), 'Jan 2023 - Jan 2026');
+            assert.strictEqual(formatDateRange('', '2026-01', { ongoing: false }), 'Jan 2026');
+            assert.strictEqual(formatDateRange('', '', { ongoing: false }), '');
+        });
+
+        it('formatDateRange: escapes quotes in the <time datetime> attribute', () => {
+            const html = formatDateRange('x" onmouseover="alert(1)', '', { wrapTime: true }, () => '');
+            assert.doesNotMatch(html, /datetime="x" onmouseover/);
+            assert.match(html, /datetime="x&quot; onmouseover=&quot;alert\(1\)"/);
+        });
+
+        it('formatDateRange: ongoing defaults to true (start-only still reads "- Present")', () => {
+            assert.strictEqual(formatDateRange('2023-04', '', {}), 'Apr 2023 - Present');
+        });
+
         it('formatDateRange: honors a custom formatter (ATS)', () => {
             assert.strictEqual(
                 formatDateRange('2020-01', '', { formatter: formatDateATS }, formatDateATS),

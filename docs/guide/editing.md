@@ -79,7 +79,7 @@ Click the **Remove** button in the logo section to unlink a logo from an experie
 
 ## Certifications
 
-Each certification has a **name**, **provider**, **issue date**, and optional **expiry date** and **credential ID**.
+Each certification has a **name**, **provider**, **issue date**, and optional **expiry date** and **credential ID**. When both dates are set, the card shows the validity range (e.g. *Jan 2023 - Jan 2026*); without an expiry date, only the issue date is shown.
 
 ## Education
 
@@ -113,7 +113,7 @@ Skills are organized into **categories** (e.g., "Programming Languages", "Tools 
 
 ## Projects
 
-Each project has a **title**, **description**, **technologies** (shown as tags), and an optional **external link**.
+Each project has a **title**, **description**, **technologies** (shown as tags), and an optional **external link**. Projects can also have optional **start** and **end dates**, shown under the title like on work experience. Leave the end date empty for an ongoing project, which then reads *Apr 2023 - Present*; leave both empty to show no dates.
 
 ## Item Visibility
 
