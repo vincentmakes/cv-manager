@@ -1477,6 +1477,130 @@ describe('Backend API', () => {
             });
         });
 
+        describe('Project dates (#196) and certification validity range (#197)', () => {
+            const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+            // Inflate the PDF's Flate streams and join the hex strings inside TJ
+            // arrays, so assertions can look at the rendered text itself.
+            function pdfText(buf) {
+                const zlib = require('zlib');
+                const s = buf.toString('latin1');
+                let out = '';
+                const re = /stream\r?\n/g;
+                let m;
+                while ((m = re.exec(s))) {
+                    const start = m.index + m[0].length;
+                    const end = s.indexOf('endstream', start);
+                    let txt;
+                    try { txt = zlib.inflateSync(buf.subarray(start, end)).toString('latin1'); } catch { continue; }
+                    for (const tj of txt.matchAll(/\[([^\]]*)\]\s*TJ/g)) {
+                        out += [...tj[1].matchAll(/<([0-9a-fA-F]*)>/g)]
+                            .map(h => Buffer.from(h[1], 'hex').toString('latin1')).join('') + '\n';
+                    }
+                }
+                return out;
+            }
+
+            async function exportAtsText(locale) {
+                const res = await fetch(`${BASE_URL}/api/export/ats-pdf`, json({ scale: 1, paperSize: 'A4', locale }));
+                assert.strictEqual(res.status, 200);
+                return pdfText(Buffer.from(await res.arrayBuffer()));
+            }
+
+            it('POST/PUT /api/projects persist start_date and end_date', async () => {
+                const { id } = await (await fetch(`${BASE_URL}/api/projects`, json({
+                    title: 'DatedProj', description: '', technologies: [], link: '', start_date: '2023-04',
+                }))).json();
+                let proj = await (await fetch(`${BASE_URL}/api/projects/${id}`)).json();
+                assert.strictEqual(proj.start_date, '2023-04');
+                assert.ok(!proj.end_date, 'end_date should be empty for an ongoing project');
+
+                await fetch(`${BASE_URL}/api/projects/${id}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: 'DatedProj', description: '', technologies: [], link: '', start_date: '2023-04', end_date: '2024-12' }),
+                });
+                proj = await (await fetch(`${BASE_URL}/api/projects/${id}`)).json();
+                assert.strictEqual(proj.start_date, '2023-04');
+                assert.strictEqual(proj.end_date, '2024-12');
+            });
+
+            it('public API exposes project dates', async () => {
+                await fetch(`${BASE_URL}/api/projects`, json({
+                    title: 'PublicDatedProj', description: '', technologies: [], link: '', start_date: '2022-01', end_date: '2022-09',
+                }));
+                const pubProjects = await (await fetch(`${PUBLIC_URL}/api/projects`)).json();
+                const p = pubProjects.find(x => x.title === 'PublicDatedProj');
+                assert.ok(p, 'project should be listed on the public API');
+                assert.strictEqual(p.start_date, '2022-01');
+                assert.strictEqual(p.end_date, '2022-09');
+
+                const pubCv = await (await fetch(`${PUBLIC_URL}/api/cv`)).json();
+                const p2 = pubCv.projects.find(x => x.title === 'PublicDatedProj');
+                assert.ok(p2);
+                assert.strictEqual(p2.start_date, '2022-01');
+                assert.strictEqual(p2.end_date, '2022-09');
+            });
+
+            it('project dates survive a dataset save/load round-trip', async () => {
+                const { id: projId } = await (await fetch(`${BASE_URL}/api/projects`, json({
+                    title: 'DatasetDatedProj', description: '', technologies: [], link: '', start_date: '2019-03', end_date: '2020-07',
+                }))).json();
+                const ds = await (await fetch(`${BASE_URL}/api/datasets`, json({ name: 'Project Dates DS' }))).json();
+                assert.ok(ds.id);
+                assert.strictEqual((await fetch(`${BASE_URL}/api/datasets/${ds.id}/save`, { method: 'POST' })).status, 200);
+
+                await fetch(`${BASE_URL}/api/projects/${projId}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title: 'DatasetDatedProj', description: '', technologies: [], link: '', start_date: '', end_date: '' }),
+                });
+
+                assert.strictEqual((await fetch(`${BASE_URL}/api/datasets/${ds.id}/load`, { method: 'POST' })).status, 200);
+                const projects = await (await fetch(`${BASE_URL}/api/projects`)).json();
+                const p = projects.find(x => x.title === 'DatasetDatedProj');
+                assert.ok(p);
+                assert.strictEqual(p.start_date, '2019-03');
+                assert.strictEqual(p.end_date, '2020-07');
+            });
+
+            it('project dates survive an /api/cv → /api/import snapshot round-trip', async () => {
+                await fetch(`${BASE_URL}/api/projects`, json({
+                    title: 'SnapshotDatedProj', description: '', technologies: [], link: '', start_date: '2018-05', end_date: '',
+                }));
+                const snap = await (await fetch(`${BASE_URL}/api/cv`)).json();
+                assert.strictEqual((await fetch(`${BASE_URL}/api/import`, json(snap))).status, 200);
+                const projects = await (await fetch(`${BASE_URL}/api/projects`)).json();
+                const p = projects.find(x => x.title === 'SnapshotDatedProj');
+                assert.ok(p);
+                assert.strictEqual(p.start_date, '2018-05');
+                assert.ok(!p.end_date);
+            });
+
+            it('ATS PDF shows the project period with a localized "Present"', async () => {
+                await fetch(`${BASE_URL}/api/projects`, json({
+                    title: 'AtsOngoingProj', description: '', technologies: [], link: '', start_date: '2023-04', end_date: '',
+                }));
+                const en = await exportAtsText('en');
+                const de = await exportAtsText('de');
+                assert.match(en, /AtsOngoingProj\n[^\n]*2023[^\n]*Present/, 'EN PDF should show "<start> – Present" under the project title');
+                assert.match(de, /AtsOngoingProj\n[^\n]*2023[^\n]*Aktuell/, 'DE PDF should show "<start> – Aktuell" under the project title');
+            });
+
+            it('ATS PDF shows the certification validity range, and only the issue date without expiry', async () => {
+                await fetch(`${BASE_URL}/api/certifications`, json({
+                    name: 'RangeCert', provider: 'Prov', issue_date: '2023-01', expiry_date: '2026-01', credential_id: '',
+                }));
+                await fetch(`${BASE_URL}/api/certifications`, json({
+                    name: 'NoExpiryCert', provider: 'Prov', issue_date: '2022-05', expiry_date: '', credential_id: '',
+                }));
+                const text = await exportAtsText('en');
+                assert.match(text, /RangeCert[^\n]*\(Jan 2023[^\n]*Jan 2026\)/);
+                const noExp = text.split('\n').find(l => l.includes('NoExpiryCert'));
+                assert.ok(noExp, 'cert line should be present');
+                assert.match(noExp, /\(May 2022\)/);
+                assert.doesNotMatch(noExp, /Present/, 'a cert without expiry must not read "Present"');
+            });
+        });
+
         describe('Static site export (ZIP)', () => {
             it('GET /api/export/static-site returns a ZIP containing the site files', async () => {
                 const res = await fetch(`${BASE_URL}/api/export/static-site`);

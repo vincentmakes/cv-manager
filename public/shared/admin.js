@@ -1107,7 +1107,7 @@ async function loadCertifications() {
                     <div class="cert-name" itemprop="name">${escapeHtml(cert.name)}</div>
                     ${hasLink ? `<a href="${escapeHtml(cert.credential_id)}" class="cert-link" target="_blank" rel="noopener" title="${t('view_credential')}">${linkIcon()}</a>` : ''}
                 </div>
-                <time class="cert-date" itemprop="dateCreated">${formatDate(cert.issue_date) || escapeHtml(cert.issue_date || '')}</time>
+                <span class="cert-date">${formatCertPeriod(cert.issue_date, cert.expiry_date)}</span>
                 <div class="cert-provider" itemprop="issuedBy">${escapeHtml(cert.provider || '')}</div>
             </div>
         </article>`;
@@ -1210,6 +1210,7 @@ async function loadProjects() {
                 <h3 class="project-title" itemprop="name">${escapeHtml(proj.title)}</h3>
                 ${proj.link ? `<a href="${escapeHtml(proj.link)}" class="project-link" target="_blank" rel="noopener" title="View Project">${linkIcon()}</a>` : ''}
             </div>
+            ${projectDateHtml(proj)}
             <div class="project-description" itemprop="description">${renderMarkdown(proj.description || '', { mode: 'block' })}</div>
             <div class="tech-tags">
                 ${(proj.technologies || []).map(t => `<span class="tech-tag" itemprop="keywords">${escapeHtml(t)}</span>`).join('')}
@@ -1735,6 +1736,16 @@ function projectForm(d) {
             <label class="form-label">${t('form.technologies')}</label>
             <input type="text" class="form-input" id="f-technologies" value="${(d.technologies || []).join(', ')}">
         </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">${t('form.start_date')}</label>
+                <input type="text" class="form-input" id="f-start_date" value="${escapeHtml(d.start_date || '')}" placeholder="${t('form.start_date_placeholder')}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">${t('form.end_date')}</label>
+                <input type="text" class="form-input" id="f-end_date" value="${escapeHtml(d.end_date || '')}" placeholder="${t('form.end_date_placeholder')}">
+            </div>
+        </div>
         <div class="form-group">
             <label class="form-label">${t('form.link_optional')}</label>
             <input type="text" class="form-input" id="f-link" value="${escapeHtml(d.link || '')}">
@@ -1966,12 +1977,18 @@ async function saveItem() {
             await loadSkills();
             break;
 
-        case 'project':
+        case 'project': {
+            const projStart = normalizeDate(val('f-start_date'));
+            if (projStart.error) { toast(projStart.error, 'error'); return; }
+            const projEnd = normalizeDate(val('f-end_date'));
+            if (projEnd.error) { toast(projEnd.error, 'error'); return; }
             data = {
                 title: val('f-title'),
                 description: val('f-description'),
                 technologies: val('f-technologies').split(',').map(t => t.trim()).filter(t => t),
                 link: val('f-link'),
+                start_date: projStart.value,
+                end_date: projEnd.value,
                 visible: true
             };
             if (id) {
@@ -1981,6 +1998,7 @@ async function saveItem() {
             }
             await loadProjects();
             break;
+        }
     }
 
     closeModal();

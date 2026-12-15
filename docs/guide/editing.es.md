@@ -79,7 +79,7 @@ Haga clic en el botón **Remove** en la sección del logotipo para desvincular u
 
 ## Certificaciones
 
-Cada certificación tiene un **nombre**, **proveedor**, **fecha de emisión**, y opcionalmente una **fecha de expiración** y un **ID de credencial**.
+Cada certificación tiene un **nombre**, **proveedor**, **fecha de emisión**, y opcionalmente una **fecha de expiración** y un **ID de credencial**. Cuando ambas fechas están definidas, la tarjeta muestra el periodo de validez (p. ej. *01/2023 - 01/2026*); sin fecha de expiración, solo se muestra la fecha de emisión.
 
 ## Educación
 
@@ -113,7 +113,7 @@ Las habilidades se organizan en **categorías** (por ejemplo, "Lenguajes de prog
 
 ## Proyectos
 
-Cada proyecto tiene un **título**, **descripción**, **tecnologías** (mostradas como etiquetas) y un **enlace externo** opcional.
+Cada proyecto tiene un **título**, **descripción**, **tecnologías** (mostradas como etiquetas) y un **enlace externo** opcional. Los proyectos también pueden tener una **fecha de inicio** y una **fecha de fin** opcionales, que se muestran bajo el título como en la experiencia laboral. Deje la fecha de fin vacía para un proyecto en curso, que se mostrará como *04/2023 - Actualidad*; deje ambas vacías para no mostrar fechas.
 
 ## Visibilidad de elementos
 

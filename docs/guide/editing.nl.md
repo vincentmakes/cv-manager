@@ -79,7 +79,7 @@ Klik op de knop **Verwijderen** in de logosectie om een logo los te koppelen van
 
 ## Certificeringen
 
-Elke certificering heeft een **naam**, **aanbieder**, **uitgiftedatum** en optionele **vervaldatum** en **referentienummer**.
+Elke certificering heeft een **naam**, **aanbieder**, **uitgiftedatum** en optionele **vervaldatum** en **referentienummer**. Als beide datums zijn ingevuld, toont de kaart de geldigheidsperiode (bijv. *01/2023 - 01/2026*); zonder vervaldatum wordt alleen de uitgiftedatum getoond.
 
 ## Opleiding
 
@@ -113,7 +113,7 @@ Vaardigheden zijn georganiseerd in **categorieën** (bijv. "Programmeertalen", "
 
 ## Projecten
 
-Elk project heeft een **titel**, **beschrijving**, **technologieën** (getoond als tags) en een optionele **externe link**.
+Elk project heeft een **titel**, **beschrijving**, **technologieën** (getoond als tags) en een optionele **externe link**. Projecten kunnen ook een optionele **startdatum** en **einddatum** hebben, die net als bij werkervaring onder de titel worden getoond. Laat de einddatum leeg voor een lopend project, dat dan als *04/2023 - Heden* wordt weergegeven; laat beide leeg om geen datums te tonen.
 
 ## Zichtbaarheid van items
 

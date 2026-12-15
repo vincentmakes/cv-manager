@@ -4,6 +4,17 @@ All notable changes to CV Manager will be documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.53.0] - 2026-12-15
+
+### Added
+- **Start and end dates on Featured Projects** (#196). The project edit dialog has optional **Start Date** / **End Date** fields, which take the same formats as work experience and education (`2023-04`, `Apr 2023`, `2023`) and are validated the same way. The dates show under the project title on the admin card, the public site (including the server-rendered HTML and the static-site export) and in print, inline after the title in compact print, as a `Period:` line in the ATS plain-text export, and under the project title in the ATS PDF. A start date with no end date reads `Apr 2023 - Present` (localized); with no dates, nothing is shown. The `projects` table gains `start_date` / `end_date` columns through an automatic migration, and the dates are kept through dataset save/load, JSON import/export, undo/redo and the public API.
+
+### Changed
+- **Certifications now show their validity range when an expiry date is set** (#197). The expiry date could already be entered but was never displayed. Certification cards (admin, public site, server-rendered HTML, static-site export), the ATS plain-text export and the ATS PDF now read `Jan 2023 - Jan 2026`. A certification without an expiry date still shows only its issue date, never "Present". The expiry date carries the schema.org `expires` itemprop.
+
+### Fixed
+- **The `datetime` attribute of rendered date ranges is now attribute-escaped.** `formatDateRange()` wrote the raw stored date into `<time datetime="…">`, so a date string containing a double quote (possible through JSON import) could break out of the attribute. This affected experience and education dates and would now also have affected certification and project dates.
+
 ## [1.52.2] - 2026-12-02
 
 ### Fixed

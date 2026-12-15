@@ -79,7 +79,7 @@ Klicken Sie auf die Schaltfläche **Entfernen** im Logo-Bereich, um ein Logo von
 
 ## Zertifizierungen
 
-Jede Zertifizierung hat einen **Namen**, einen **Anbieter**, ein **Ausstellungsdatum** sowie optional ein **Ablaufdatum** und eine **Nachweis-ID**.
+Jede Zertifizierung hat einen **Namen**, einen **Anbieter**, ein **Ausstellungsdatum** sowie optional ein **Ablaufdatum** und eine **Nachweis-ID**. Sind beide Daten gesetzt, zeigt die Karte den Gültigkeitszeitraum an (z. B. *01/2023 - 01/2026*); ohne Ablaufdatum wird nur das Ausstellungsdatum angezeigt.
 
 ## Ausbildung
 
@@ -113,7 +113,7 @@ Fähigkeiten sind in **Kategorien** organisiert (z. B. „Programmiersprachen", 
 
 ## Projekte
 
-Jedes Projekt hat einen **Titel**, eine **Beschreibung**, **Technologien** (als Tags angezeigt) und einen optionalen **externen Link**.
+Jedes Projekt hat einen **Titel**, eine **Beschreibung**, **Technologien** (als Tags angezeigt) und einen optionalen **externen Link**. Projekte können außerdem ein optionales **Start-** und **Enddatum** haben, das wie bei der Berufserfahrung unter dem Titel angezeigt wird. Lassen Sie das Enddatum für ein laufendes Projekt leer — es wird dann als *04/2023 - Aktuell* angezeigt; lassen Sie beide leer, wird kein Datum angezeigt.
 
 ## Element-Sichtbarkeit
 

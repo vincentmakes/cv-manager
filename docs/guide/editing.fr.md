@@ -79,7 +79,7 @@ Cliquez sur le bouton **Supprimer** dans la section logo pour dissocier un logo 
 
 ## Certifications
 
-Chaque certification a un **nom**, un **organisme**, une **date de délivrance**, et optionnellement une **date d'expiration** et un **identifiant de certification**.
+Chaque certification a un **nom**, un **organisme**, une **date de délivrance**, et optionnellement une **date d'expiration** et un **identifiant de certification**. Lorsque les deux dates sont renseignées, la carte affiche la période de validité (par ex. *01/2023 - 01/2026*) ; sans date d'expiration, seule la date de délivrance est affichée.
 
 ## Formation
 
@@ -113,7 +113,7 @@ Les compétences sont organisées en **catégories** (par ex. « Langages de pro
 
 ## Projets
 
-Chaque projet a un **titre**, une **description**, des **technologies** (affichées sous forme d'étiquettes) et un **lien externe** optionnel.
+Chaque projet a un **titre**, une **description**, des **technologies** (affichées sous forme d'étiquettes) et un **lien externe** optionnel. Les projets peuvent aussi avoir une **date de début** et une **date de fin** optionnelles, affichées sous le titre comme pour l'expérience professionnelle. Laissez la date de fin vide pour un projet en cours ; laissez les deux vides pour n'afficher aucune date.
 
 ## Visibilité des éléments
 

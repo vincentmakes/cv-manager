@@ -79,7 +79,7 @@ Clique no botão **Remover** na seção de logotipo para desvincular um logotipo
 
 ## Certificações
 
-Cada certificação possui um **nome**, **emissor**, **data de emissão** e, opcionalmente, **data de expiração** e **ID da credencial**.
+Cada certificação possui um **nome**, **emissor**, **data de emissão** e, opcionalmente, **data de expiração** e **ID da credencial**. Quando ambas as datas estão preenchidas, o cartão mostra o período de validade (ex.: *01/2023 - 01/2026*); sem data de expiração, apenas a data de emissão é exibida.
 
 ## Educação
 
@@ -113,7 +113,7 @@ As habilidades são organizadas em **categorias** (ex.: "Linguagens de Programa�
 
 ## Projetos
 
-Cada projeto possui um **título**, **descrição**, **tecnologias** (exibidas como tags) e um **link externo** opcional.
+Cada projeto possui um **título**, **descrição**, **tecnologias** (exibidas como tags) e um **link externo** opcional. Os projetos também podem ter **data de início** e **data de término** opcionais, exibidas abaixo do título como na experiência profissional. Deixe a data de término vazia para um projeto em andamento, que aparecerá como *04/2023 - Presente*; deixe ambas vazias para não exibir datas.
 
 ## Visibilidade de Itens
 

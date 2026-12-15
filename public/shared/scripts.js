@@ -602,8 +602,10 @@ function formatDateATS(dateStr) {
 //   wrapTime  — wrap each part in a <time> element (for schema.org / semantic HTML)
 //   startProp / endProp — itemprop values for the <time> elements (requires wrapTime)
 //   formatter — date formatting function (defaults to formatDate)
+//   ongoing   — when false, a start-only range shows just the start date instead
+//               of "start - Present" (used for certification validity, #197)
 function formatDateRange(startDate, endDate, opts = {}) {
-    const { wrapTime = false, startProp = '', endProp = '', formatter = formatDate } = opts;
+    const { wrapTime = false, startProp = '', endProp = '', formatter = formatDate, ongoing = true } = opts;
     const hasStart = !!startDate;
     const hasEnd = !!endDate;
     if (!hasStart && !hasEnd) return '';
@@ -611,7 +613,8 @@ function formatDateRange(startDate, endDate, opts = {}) {
     const fmt = (d) => formatter(d) || escapeHtml(d || '');
     const timeEl = (prop, dateAttr, text) => {
         const propAttr = prop ? ` itemprop="${prop}"` : '';
-        return `<time${propAttr} datetime="${dateAttr || ''}">${text}</time>`;
+        const attr = String(dateAttr || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<time${propAttr} datetime="${attr}">${text}</time>`;
     };
 
     const startHtml = wrapTime ? timeEl(startProp, startDate, fmt(startDate)) : fmt(startDate);
@@ -620,9 +623,16 @@ function formatDateRange(startDate, endDate, opts = {}) {
         const endHtml = wrapTime ? timeEl(endProp, endDate, fmt(endDate)) : fmt(endDate);
         return hasStart ? `${startHtml} - ${endHtml}` : endHtml;
     }
+    if (!ongoing) return startHtml;
     // start present, end empty → ongoing
     const presentHtml = wrapTime ? timeEl(endProp, '', t('present')) : t('present');
     return `${startHtml} - ${presentHtml}`;
+}
+
+// Certification validity range (#197): "issue - expiry", or just the issue
+// date when no expiry is set (never "Present").
+function formatCertPeriod(issueDate, expiryDate, opts = {}) {
+    return formatDateRange(issueDate, expiryDate, { wrapTime: true, startProp: 'dateCreated', endProp: 'expires', ongoing: false, ...opts });
 }
 
 // Parse date string into comparable numeric value for sorting
@@ -1602,7 +1612,7 @@ async function loadCertificationsReadOnly() {
                     <div class="cert-name" itemprop="name">${escapeHtml(cert.name)}</div>
                     ${hasLink ? `<a href="${escapeHtml(cert.credential_id)}" class="cert-link" target="_blank" rel="noopener" itemprop="url" title="${t('view_credential')}">${icons.link}</a>` : ''}
                 </div>
-                <time class="cert-date" itemprop="dateCreated">${formatDate(cert.issue_date) || escapeHtml(cert.issue_date || '')}</time>
+                <span class="cert-date">${formatCertPeriod(cert.issue_date, cert.expiry_date)}</span>
                 <div class="cert-provider" itemprop="issuedBy">${escapeHtml(cert.provider || '')}</div>
             </div>
         </article>`;
@@ -1649,6 +1659,13 @@ async function loadSkillsReadOnly() {
     `).join('');
 }
 
+// Date line under a project title (#196): "start - end", "start - Present",
+// or nothing when no dates are set.
+function projectDateHtml(proj) {
+    const range = formatDateRange(proj.start_date, proj.end_date, { wrapTime: true });
+    return range ? `<span class="project-date">${range}</span>` : '';
+}
+
 // Load Projects (read-only version)
 async function loadProjectsReadOnly() {
     const projects = await api('/api/projects');
@@ -1660,6 +1677,7 @@ async function loadProjectsReadOnly() {
                 <h3 class="project-title" itemprop="name">${escapeHtml(proj.title)}</h3>
                 ${proj.link ? `<a href="${escapeHtml(proj.link)}" class="project-link" target="_blank" rel="noopener" itemprop="url" title="${t('view_project')}">${icons.link}</a>` : ''}
             </div>
+            ${projectDateHtml(proj)}
             <div class="project-description" itemprop="description">${renderMarkdown(proj.description || '', { mode: 'block' })}</div>
             <div class="tech-tags">
                 ${(proj.technologies || []).map(t => `<span class="tech-tag" itemprop="keywords">${escapeHtml(t)}</span>`).join('')}
@@ -1774,7 +1792,8 @@ async function generateATSContent() {
             .forEach(cert => {
                 let certLine = `${cert.name}`;
                 if (cert.provider) certLine += ` - ${cert.provider}`;
-                if (cert.issue_date) certLine += ` (${formatDateATS(cert.issue_date)})`;
+                const certPeriod = formatCertPeriod(cert.issue_date, cert.expiry_date, { wrapTime: false, formatter: formatDateATS });
+                if (certPeriod) certLine += ` (${certPeriod})`;
                 ats.push(certLine);
             });
         ats.push('');
@@ -1788,6 +1807,8 @@ async function generateATSContent() {
             .forEach(proj => {
                 ats.push('');
                 ats.push(`Project: ${proj.title}`);
+                const projPeriod = formatDateRange(proj.start_date, proj.end_date, { formatter: formatDateATS });
+                if (projPeriod) ats.push(`Period: ${projPeriod}`);
                 if (proj.description) ats.push(`Description: ${proj.description}`);
                 if (proj.technologies && proj.technologies.length > 0) {
                     ats.push(`Technologies: ${proj.technologies.join(', ')}`);

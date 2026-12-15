@@ -79,7 +79,7 @@ Fate clic sul pulsante **Rimuovi** nella sezione logo per scollegare un logo da 
 
 ## Certificazioni
 
-Ogni certificazione ha un **nome**, un **ente certificatore**, una **data di rilascio** e, opzionalmente, una **data di scadenza** e un **ID credenziale**.
+Ogni certificazione ha un **nome**, un **ente certificatore**, una **data di rilascio** e, opzionalmente, una **data di scadenza** e un **ID credenziale**. Quando entrambe le date sono impostate, la scheda mostra il periodo di validità (ad es. *01/2023 - 01/2026*); senza data di scadenza viene mostrata solo la data di rilascio.
 
 ## Formazione
 
@@ -113,7 +113,7 @@ Le competenze sono organizzate in **categorie** (ad es. "Linguaggi di programmaz
 
 ## Progetti
 
-Ogni progetto ha un **titolo**, una **descrizione**, le **tecnologie** (mostrate come etichette) e un **link esterno** opzionale.
+Ogni progetto ha un **titolo**, una **descrizione**, le **tecnologie** (mostrate come etichette) e un **link esterno** opzionale. I progetti possono inoltre avere una **data di inizio** e una **data di fine** opzionali, mostrate sotto il titolo come per le esperienze lavorative. Lasciate vuota la data di fine per un progetto in corso, che verrà mostrato come *04/2023 - Presente*; lasciate vuote entrambe per non mostrare date.
 
 ## Visibilità degli elementi
 
