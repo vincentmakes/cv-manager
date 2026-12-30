@@ -1,0 +1,168 @@
+name: Release
+
+# Publishes the Docker Hub image and the GitHub release when a push to main
+# carries a version that has no vX.Y.Z tag yet. Pushes without a version bump
+# (docs, tests, CI) stop after the "check" job.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: vincentmakes/cv-manager
+  DOCKERHUB_USERNAME: vincentmakes
+
+jobs:
+  check:
+    name: Check version
+    if: github.repository == 'vincentmakes/cv-manager' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version and look for its tag
+        id: version
+        run: |
+          VERSION=$(jq -r '.version' package.json)
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package.json version '$VERSION' is not X.Y.Z"
+            exit 1
+          fi
+
+          for other in \
+            "version.json:$(jq -r '.version' version.json)" \
+            "package-lock.json:$(jq -r '.version' package-lock.json)" \
+            "package-lock.json packages[\"\"]:$(jq -r '.packages[""].version' package-lock.json)"; do
+            if [ "${other##*:}" != "$VERSION" ]; then
+              echo "::error::${other%:*} has version ${other##*:}, package.json has $VERSION"
+              exit 1
+            fi
+          done
+
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            RELEASE=false
+            echo "v$VERSION is already released, nothing to do."
+          else
+            status=$?
+            # 2 means "no such tag"; anything else is a real failure.
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            RELEASE=true
+            echo "v$VERSION has no tag yet, releasing."
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish image and release
+    needs: [check, tests]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          awk -v heading="## [$VERSION]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## \[/       { exit }
+            found                   { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > "$RUNNER_TEMP/notes.md"
+
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no entry for $VERSION"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Require the Docker Hub token
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "::error::The DOCKERHUB_TOKEN secret is not set. Add it under Settings > Secrets and variables > Actions, then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Compute image tags
+        id: tags
+        run: |
+          IFS=. read -r major minor _ <<< "$VERSION"
+          {
+            echo "tags<<EOF"
+            echo "$IMAGE:latest"
+            echo "$IMAGE:$VERSION"
+            echo "$IMAGE:$major.$minor"
+            echo "$IMAGE:$major"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The image must stay a plain Docker v2 manifest, as the manually pushed
+      # one was: Unraid 6.10/6.11 report "not available" in the update check
+      # for OCI manifests and indexes. Hence no attestations (they wrap the
+      # image in an OCI index) and oci-mediatypes=false (the exporter's default
+      # is true). "outputs: type=registry" pushes; do not add "push: true".
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          tags: ${{ steps.tags.outputs.tags }}
+          outputs: type=registry,oci-mediatypes=false
+          provenance: false
+          sbom: false
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check the pushed manifest type
+        run: |
+          MEDIA_TYPE=$(docker buildx imagetools inspect --raw "$IMAGE:$VERSION" | jq -r '.mediaType')
+          echo "Manifest media type: $MEDIA_TYPE"
+          if [ "$MEDIA_TYPE" != "application/vnd.docker.distribution.manifest.v2+json" ]; then
+            echo "::warning::$IMAGE:$VERSION was pushed as $MEDIA_TYPE, not a Docker v2 manifest. Old Unraid versions may show its update status as 'not available'."
+          fi
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"

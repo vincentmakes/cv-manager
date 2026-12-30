@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Called by release.yml as the gate before an image is published.
+  workflow_call:
 
 jobs:
   frontend-tests:

@@ -4,6 +4,14 @@ All notable changes to CV Manager will be documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.53.1] - 2026-12-30
+
+### Fixed
+- **Updated two transitive dependencies to clear two new moderate advisories** (#201, #202; `npm audit` reports 0 vulnerabilities again). `minimatch` moves from 11.0.10 to 11.0.31, fixing GHSA-p9q2-3w37-w9wr (superlinear compile time for crafted patterns, affecting 11.0.0 to 11.0.24); its helpers `brace-expansion` and `@isaacs/nonrecursive-glob-match` move to 5.1.6 and 1.1.14. It comes in through `archiver@8.0.0` → `readdir-glob@3.0.0`, and CV Manager's static-site export only calls archiver's `.append()` and `.file()`, never `.glob()` or `.directory()`, so the matcher was never fed attacker-controlled patterns. `semver` moves from 7.7.4 to 7.8.6, fixing GHSA-rfgr-cjwv-66j6 (regular-expression denial of service in range parsing, affecting 7.0.0 to 7.8.5); it is only used while `better-sqlite3` is installed (`prebuild-install` → `node-abi`), not by the running app.
+
+### Changed
+- **Releases are now published automatically.** Merging a version bump to `main` builds the image, pushes it to Docker Hub as `vincentmakes/cv-manager` and creates the GitHub release from this changelog (`.github/workflows/release.yml`). Besides `latest`, every release now also has version tags (`1.53.1`, `1.53`, `1`), so a specific version can be pinned or rolled back to. The image name, architecture and manifest format are unchanged, so existing installs, including Unraid, keep updating as before.
+
 ## [1.53.0] - 2026-12-15
 
 ### Added
