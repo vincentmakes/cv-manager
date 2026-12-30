@@ -86,6 +86,15 @@ Before committing, always complete these steps:
 
 **Do not** batch multiple unrelated changes into a single version bump — each logical change set gets its own version.
 
+### Releases Are Automated
+
+`.github/workflows/release.yml` runs on every push to `main`. When the version in `package.json` has no `vX.Y.Z` git tag yet, it runs the CI jobs, builds the image, pushes it to Docker Hub as `vincentmakes/cv-manager` with the tags `latest`, `X.Y.Z`, `X.Y` and `X`, and creates the GitHub release `vX.Y.Z` with that version's `CHANGELOG.md` section as its notes. Pushes without a version bump publish nothing.
+
+- **Do not** push images or create tags and releases by hand — merging the version bump is the release.
+- The release fails before publishing anything if the three version files disagree or `CHANGELOG.md` has no `## [x.y.z]` entry for the version.
+- It needs the `DOCKERHUB_TOKEN` repository secret (a Docker Hub access token with Read & Write scope).
+- The image stays `linux/amd64` with a Docker v2 manifest (no attestations, `oci-mediatypes=false`). Unraid installs track `vincentmakes/cv-manager:latest`, and old Unraid versions cannot check OCI manifests for updates — do not change the image name, registry or manifest format without a migration plan for them.
+
 ## Internationalization (i18n)
 
 ### How It Works
